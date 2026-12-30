@@ -1,0 +1,27 @@
+title = "Customer data"
+
+[[rules]]
+id = "email-address"
+description = "Email address (use @example.com in test data)"
+regex = '''[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}'''
+[[rules.allowlists]]
+regexTarget = "match"
+regexes = ['''@(example\.(com|org|net)|[A-Za-z0-9-]+\.(test|invalid)|users\.noreply\.github\.com)$''']
+
+[[rules]]
+id = "us-social-security-number"
+description = "US Social Security number"
+regex = '''\b\d{3}-\d{2}-\d{4}\b'''
+
+[[rules]]
+id = "payment-card-number"
+description = "Payment card number"
+regex = '''\b(?:4\d{3}|5[1-5]\d{2})[ -]?\d{4}[ -]?\d{4}[ -]?\d{4}\b'''
+
+[[rules]]
+id = "us-phone-number"
+description = "US phone number (use 555-01xx in test data)"
+regex = '''\b[2-9]\d{2}[ .-]\d{3}[ .-]\d{4}\b'''
+[[rules.allowlists]]
+regexTarget = "match"
+regexes = ['''555[ .-]01\d{2}$''']

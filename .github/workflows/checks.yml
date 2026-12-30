@@ -1,0 +1,74 @@
+name: checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+
+      - name: Install the check tools
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install --quiet -r requirements-dev.txt pre-commit==4.7.0
+          bin="$RUNNER_TEMP/bin"
+          mkdir -p "$bin"
+          cd "$RUNNER_TEMP"
+          curl -sSfLO https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks_8.30.1_linux_x64.tar.gz" | sha256sum -c
+          tar -xzf gitleaks_8.30.1_linux_x64.tar.gz -C "$bin" gitleaks
+          curl -sSfL -o "$bin/osv-scanner" https://github.com/google/osv-scanner/releases/download/v2.8.1/osv-scanner_linux_amd64
+          echo "57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f  $bin/osv-scanner" | sha256sum -c
+          chmod +x "$bin/osv-scanner"
+          echo "$bin" >> "$GITHUB_PATH"
+
+      - name: Run the same checks as on a developer's computer
+        run: .venv/bin/pre-commit run --all-files --hook-stage pre-push --show-diff-on-failure
+
+      - name: Code scan (Semgrep)
+        run: |
+          python -m venv "$RUNNER_TEMP/semgrep"
+          "$RUNNER_TEMP/semgrep/bin/pip" install --quiet semgrep==1.190.0
+          "$RUNNER_TEMP/semgrep/bin/semgrep" scan --config p/python --error --metrics=off app scripts
+
+  claude-review:
+    # Runs only after every other check passes, so a leaked key is not sent on.
+    if: github.event_name == 'pull_request' && github.actor != 'dependabot[bot]'
+    needs: checks
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - name: Review the change
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          # Use the reviewer from main, so a pull request cannot rewrite its own review.
+          git show "$BASE_SHA:scripts/claude_review.py" > "$RUNNER_TEMP/claude_review.py"
+          git show "$BASE_SHA:requirements-review.txt" > "$RUNNER_TEMP/requirements-review.txt"
+          pip install --quiet -r "$RUNNER_TEMP/requirements-review.txt"
+          python "$RUNNER_TEMP/claude_review.py"

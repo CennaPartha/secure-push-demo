@@ -1,0 +1,25 @@
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+id_rsa
+id_ed25519
+
+# Data that must never be uploaded
+*.sqlite
+*.db
+*.dump
+*.bak
+*.sql.gz
+
+# Build and tool output
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.DS_Store

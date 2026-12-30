@@ -1,0 +1,72 @@
+# The same checks run on your computer and in the GitHub pipeline.
+# Turn on once per copy of the repository:  pre-commit install
+default_install_hook_types: [pre-commit, pre-push]
+default_stages: [pre-commit, pre-push]
+
+repos:
+  - repo: local
+    hooks:
+      # ---- on every commit and every push
+      - id: blocked-files
+        name: Blocked files (env, keys, database copies)
+        entry: These files must never be committed
+        language: fail
+        files: '(^|/)\.env($|\.)|\.(pem|key|p12|pfx|jks|sqlite|db|dump|bak)$|\.sql\.gz$|(^|/)id_(rsa|ed25519)$'
+        exclude: '(^|/)\.env\.example$'
+      - id: secrets
+        name: Secrets scan
+        entry: scripts/scan.sh .gitleaks.toml
+        language: script
+      - id: customer-data
+        name: Customer data scan
+        entry: scripts/scan.sh .gitleaks-pii.toml
+        language: script
+      - id: code-style
+        name: Code style
+        entry: .venv/bin/ruff check
+        language: system
+        types: [python]
+
+      # ---- on push only
+      - id: secrets-history
+        name: Secrets scan of every commit
+        entry: gitleaks git . --config .gitleaks.toml --redact --no-banner --log-level error --verbose
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+      - id: customer-data-history
+        name: Customer data scan of every commit
+        entry: gitleaks git . --config .gitleaks-pii.toml --redact --no-banner --log-level error --verbose
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+      - id: tests
+        name: Tests
+        entry: .venv/bin/python -m pytest -q tests/test_app.py
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+      - id: api-login
+        name: API routes require a login
+        entry: .venv/bin/python -m pytest -q tests/test_auth.py
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+      - id: libraries
+        name: Library scan
+        entry: osv-scanner scan source --lockfile=requirements.txt
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+      - id: workflow-files
+        name: Pipeline file check
+        entry: .venv/bin/zizmor --offline .github/workflows
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]

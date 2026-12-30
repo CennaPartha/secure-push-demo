@@ -1,0 +1,10 @@
+title = "Secrets"
+
+[extend]
+useDefault = true
+
+# Our own key format. Real projects add one rule per key type they issue.
+[[rules]]
+id = "demo-api-key"
+description = "Demo service key"
+regex = '''demo_(live|test)_[A-Za-z0-9]{24}'''
