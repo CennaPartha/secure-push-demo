@@ -42,3 +42,4 @@ set -a && source .env && set +a && .venv/bin/python scripts/claude_review.py
 - Someone with write access can change the pipeline file in a pull request. With a second person,
   require code owner approval for `.github/`.
 - Scanners miss some secrets and most free-text personal data.
+A small note.
