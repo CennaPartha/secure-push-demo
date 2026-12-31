@@ -15,8 +15,10 @@ MAX_CHARS = 200_000
 # Plain facts are checked by this script, not by Claude.
 # Keep in step with "blocked-files" in .pre-commit-config.yaml.
 BLOCKED_FILES = re.compile(
-    r"(^|/)\.env($|\.)|\.(pem|key|p12|pfx|jks|sqlite|db|dump|bak)$|\.sql\.gz$|(^|/)id_(rsa|ed25519)$"
+    r"(^|/)\.env($|\.)|\.(pem|key|p12|pfx|jks|sqlite|sqlite3|db|db3|dump|bak|sql)$|\.sql\.gz$|(^|/)id_(rsa|ed25519)$",
+    re.IGNORECASE,
 )
+ALLOWED_FILES = re.compile(r"(^|/)\.env\.example$|(^|/)migrations/.*\.sql$", re.IGNORECASE)
 FILE_QUESTION = "Env, key or database files added?"
 
 # Questions that need judgment. Claude answers each one.
@@ -103,7 +105,7 @@ def build_prompt(base: str) -> str:
 
 def blocked_files(base: str) -> list[str]:
     names = git("diff", "--name-only", "-z", "--no-renames", "--diff-filter=AM", f"{base}...HEAD").split("\0")
-    return [n for n in names if n and BLOCKED_FILES.search(n) and os.path.basename(n) != ".env.example"]
+    return [n for n in names if BLOCKED_FILES.search(n) and not ALLOWED_FILES.search(n)]
 
 
 def answer(question: str, found: bool) -> str:

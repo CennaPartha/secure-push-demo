@@ -11,8 +11,9 @@ repos:
         name: Blocked files (env, keys, database copies)
         entry: These files must never be committed
         language: fail
-        files: '(^|/)\.env($|\.)|\.(pem|key|p12|pfx|jks|sqlite|db|dump|bak)$|\.sql\.gz$|(^|/)id_(rsa|ed25519)$'
-        exclude: '(^|/)\.env\.example$'
+        # Capital letters count too. .sql is allowed only inside a migrations folder.
+        files: '(?i)(^|/)\.env($|\.)|\.(pem|key|p12|pfx|jks|sqlite|sqlite3|db|db3|dump|bak|sql)$|\.sql\.gz$|(^|/)id_(rsa|ed25519)$'
+        exclude: '(?i)(^|/)\.env\.example$|(^|/)migrations/.*\.sql$'
       - id: secrets
         name: Secrets scan
         entry: scripts/scan.sh .gitleaks.toml
