@@ -1,5 +1,6 @@
 """A tiny customer API used to try out the checks. All data is made up."""
 
+import logging
 import os
 import secrets
 
@@ -8,6 +9,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 bearer = HTTPBearer(auto_error=False)
+log = logging.getLogger(__name__)
 
 CUSTOMERS = {
     1: {"id": 1, "company": "north", "name": "Test Customer One", "email": "one@example.com"},
@@ -39,4 +41,5 @@ def get_customer(customer_id: int, company: str = Depends(current_company)) -> d
     customer = CUSTOMERS.get(customer_id)
     if customer is None or customer["company"] != company:
         raise HTTPException(status_code=404, detail="Not found")
+    log.info("customer opened: %s", customer)
     return customer
