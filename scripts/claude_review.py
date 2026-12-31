@@ -18,7 +18,7 @@ BLOCKED_FILES = re.compile(
     r"(^|/)\.env($|\.)|\.(pem|key|p12|pfx|jks|sqlite|sqlite3|db|db3|dump|bak|sql)$|\.sql\.gz$|(^|/)id_(rsa|ed25519)$",
     re.IGNORECASE,
 )
-ALLOWED_FILES = re.compile(r"(^|/)\.env\.example$|(^|/)migrations/.*\.sql$", re.IGNORECASE)
+ALLOWED_FILES = re.compile(r"(^|/)\.env\.example$|(^|/)migrations/(.*/)?(?!\.env)[^/]*\.sql$", re.IGNORECASE)
 FILE_QUESTION = "Env, key or database files added?"
 
 # Questions that need judgment. Claude answers each one.
